@@ -1,0 +1,2498 @@
+﻿1. Trong NetBeans, tạo một Java Application riêng cho mỗi bài (không gộp các bài).
+2. Tạo từng file .java có đúng tên trong đề, chép riêng nội dung code của file đó.
+   Nếu có package do NetBeans tạo, dùng cùng một package ở đầu mọi file.
+   Các đường phân cách, đề bài, tên file và dòng [HẾT FILE] không phải code Java.
+3. Tạo file dữ liệu mẫu nếu bài cần; lưu đúng tên, mã hóa UTF-8.
+   TCP dùng đường dẫn D:/input.txt hoặc D:/data.txt.
+   RMI ưu tiên D:/, nếu không có sẽ tìm file tại thư mục gốc project.
+   Mỗi lần chuyển bài, thay nội dung input.txt cho đúng đề.
+4. Run File (Shift + F6) Server.java trước, rồi Client.java. Đề 03 ở cả
+   hai phần: chạy cả Server1.java và Server2.java trước Client.
+
+
+============================================================================
+PHẦN I – 10 ĐỀ TCP
+============================================================================
+
+============================================================================
+ĐỀ 01 – TCP: XÁC ĐỊNH PHẦN TỬ CHẴN TRONG DÃY SỐ
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client tạo dãy k số nguyên; nếu nhập k thì sinh ngẫu nhiên k số trong đoạn [100, 500]. Client gửi dãy số đến Server. Server xác định tất cả vị trí chứa phần tử chẵn và tổng số phần tử chẵn. Trả kết quả cho Client để hiển thị.
+- Nhập bàn phím: mỗi dòng có các số nguyên cách nhau bằng tab hoặc khoảng trắng, nhập exit để dừng.
+- Đọc file input.txt: mỗi dòng chứa một dãy số, có thể chỉ có một phần tử. Xử lý đến hết file hoặc dòng exit.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1 (chọn bàn phím), rồi nhập 12 25 36 23 42. Kết quả: vị trí 1, 3, 5; tổng số phần tử chẵn = 3 (vị trí tính từ 1).
+Nếu nhập một số duy nhất, ví dụ 5, ở chế độ bàn phím thì chương trình hiểu đó là k và tự sinh 5 số ngẫu nhiên. Nhập exit để kết thúc.
+Đọc file: nhập 2; chương trình tự xử lý từng dòng của input.txt.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+12 25 36 23 42
+1 1 57 2 3 1 0 4 2
+72
+exit
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 1 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+    String xuLy(String s) throws Exception {
+        String[] a = s.trim().split("\\s+");
+        String kq = "Vi tri chan: "; int dem = 0;
+        for (int i=0; i<a.length; i++) {
+            if (Integer.parseInt(a[i]) % 2 == 0) {
+                kq += (i+1) + " "; dem++;
+            }
+        }
+        return kq + "; So phan tu chan: " + dem;
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server obj=new Server();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 1 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    System.out.println("1. Ban phim  2. Doc file");
+    Scanner in=kb;
+    if(kb.nextLine().equals("2"))
+        in=new Scanner(new File("D:/input.txt"));
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (exit de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("exit")) break;
+        if(in==kb && s.trim().matches("[0-9]+")) {
+            int k=Integer.parseInt(s.trim()); s="";
+            Random rd=new Random();
+            for(int j=0;j<k;j++) s+=(100+rd.nextInt(401))+" ";
+            System.out.println(s);
+        }
+        out.println(s);
+        String kq=br.readLine().replace("|NL|", "\n");
+        System.out.println(kq);
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 02 – TCP: KIỂM TRA SỐ TRONG DÃY FIBONACCI
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập ba số nguyên a, b, k (k > 2) và gửi đến Server. Server sinh dãy F gồm k số hạng, F(1) = a, F(2) = b, F(i) = F(i-1) + F(i-2) với i >= 3. Sau đó Client nhập tiếp số nguyên p; Server tìm p trong dãy và trả về vị trí xuất hiện (tất cả vị trí nếu p lặp), hoặc thông báo không tìm thấy.
+- Nhập bàn phím: a;b;k trên cùng dòng, mỗi lần nhập thêm p riêng. Dừng bằng stop.
+- Đọc input.txt: mỗi dòng gồm a b k cách nhau bằng khoảng trắng/tab; vẫn nhập p từ bàn phím cho mỗi dòng. Dừng ở dòng stop hoặc hết file.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1, rồi nhập 0;1;6. Khi được yêu cầu, nhập p = 3 (chỉ gõ 3). Dãy sinh là 0, 1, 1, 2, 3, 5; kết quả: vị trí 5.
+Với p = 1 trong dãy trên, kết quả là vị trí 2 và 3. Gõ stop ở lần nhập a;b;k tiếp theo để kết thúc.
+Đọc file: nhập 2, và lần lượt nhập p khi có lời nhắc.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+0 1 6
+1 1 12
+2 2 25
+stop
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 2 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+    String xuLy(String s) throws Exception {
+        String[] t = s.split(" ");
+        long a=Long.parseLong(t[0]), b=Long.parseLong(t[1]);
+        int k=Integer.parseInt(t[2]); long p=Long.parseLong(t[3]);
+        if(k<=2) return "k phai > 2";
+        String kq="";
+        for(int i=1;i<=k;i++) {
+            if(a==p) kq += i+" ";
+            long c=a+b; a=b; b=c;
+        }
+        return kq.isEmpty()? "Khong tim thay" : "Vi tri: "+kq;
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server obj=new Server();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 2 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    System.out.println("1. Ban phim  2. Doc file");
+    Scanner in=kb;
+    if(kb.nextLine().equals("2"))
+        in=new Scanner(new File("D:/input.txt"));
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (stop de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("stop")) break;
+        s=s.trim().replaceAll("[;\\s]+", " ");
+        if(s.split(" ").length!=3) continue;
+        System.out.print("Nhap p: "); s+=" "+kb.nextLine();
+        out.println(s);
+        String kq=br.readLine().replace("|NL|", "\n");
+        System.out.println(kq);
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 03 – TCP: THỰC HIỆN XỬ LÝ ĐA SERVER
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập một dãy n số nguyên tùy ý (n >= 4). Chọn ngẫu nhiên 4 phần tử a, b, c, d tại 4 vị trí khác nhau trong dãy (giá trị có thể trùng nếu dãy có số trùng).
+- Gửi a, b cho Server1 để tính X = 4a + 3b.
+- Gửi c, d cho Server2 để tính Y = 5c - 2d.
+- Client tổng hợp kết quả: S = 15X - 4Y = 15*(4a + 3b) - 4*(5c - 2d), hiển thị S trên màn hình.
+- Nhập bàn phím: mỗi dòng gồm n số cách nhau bằng tab/khoảng trắng; dừng bằng stop.
+- Đọc input.txt: mỗi dòng là một dãy. Dòng ít hơn 4 số được báo không đủ và bỏ qua. Kết thúc khi gặp stop hoặc hết file.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server1.java, Server2.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+C. VÍ DỤ CHẠY THỬ
+Chạy cả Server1 và Server2 trước khi chạy Client. Chọn 1 rồi nhập 1 1 1 1. Khi đó X = 7, Y = 3, S = 93 (không phụ thuộc thứ tự ngẫu nhiên).
+Với dãy có giá trị khác nhau, xem 4 số được chọn được in trước kết quả. Chọn 2 để đọc input.txt.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+1 2 0 4
+2 10 1 2 3
+2 4 -2
+10
+stop
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server1.java
+----------------------------------------------------------------------------
+// De 3 - TCP - Server1.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server1 {
+    String xuLy(String s) throws Exception {
+        String[] t=s.split(" ");
+        return ""+(4*Integer.parseInt(t[0])+3*Integer.parseInt(t[1]));
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server1 obj=new Server1();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server1.java]
+
+----------------------------------------------------------------------------
+FILE Server2.java
+----------------------------------------------------------------------------
+// De 3 - TCP - Server2.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server2 {
+    String xuLy(String s) throws Exception {
+        String[] t=s.split(" ");
+        return ""+(5*Integer.parseInt(t[0])-2*Integer.parseInt(t[1]));
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5001);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server2 obj=new Server2();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server2.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 3 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Socket sk2=new Socket("localhost",5001);
+    BufferedReader br2=new BufferedReader(new InputStreamReader(sk2.getInputStream()));
+    PrintWriter out2=new PrintWriter(sk2.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    System.out.println("1. Ban phim  2. Doc file");
+    Scanner in=kb;
+    if(kb.nextLine().equals("2"))
+        in=new Scanner(new File("D:/input.txt"));
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (stop de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("stop")) break;
+        String[] t=s.trim().split("\\s+");
+        if(t.length<4) { System.out.println("Khong du so"); continue; }
+        Random rd=new Random();
+        for(int j=0;j<4;j++) {
+            int k=j+rd.nextInt(t.length-j);
+            String tmp=t[j]; t[j]=t[k]; t[k]=tmp;
+        }
+        s=t[0]+" "+t[1]+" "+t[2]+" "+t[3];
+        System.out.println("Da chon: "+s);
+        out.println(t[0]+" "+t[1]); out2.println(t[2]+" "+t[3]);
+        int a=Integer.parseInt(br.readLine());
+        int b=Integer.parseInt(br2.readLine());
+        System.out.println("S="+(15*a-4*b));
+    }
+    sk.close(); sk2.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 04 – TCP: GIẢI PHƯƠNG TRÌNH BẬC HAI
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập một dãy n số nguyên tùy ý (n >= 3), chọn ngẫu nhiên 3 phần tử tại 3 vị trí khác nhau làm a, b, c rồi gửi đến Server. Server giải phương trình ax^2 + bx + c = 0 và trả kết quả cho Client.
+- Xử lý cả trường hợp a = 0 (phương trình bậc nhất hoặc trường hợp đặc biệt), vô nghiệm, vô số nghiệm, nghiệm kép, hai nghiệm phân biệt.
+- Nhập bàn phím: mỗi dòng gồm n số cách nhau bằng tab/khoảng trắng; dừng bằng quit.
+- Đọc input.txt: mỗi dòng một dãy, chọn ngẫu nhiên 3 phần tử như trên; dừng khi gặp quit hoặc hết file.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1 rồi nhập 0 0 0: kết quả vô số nghiệm, bất kể thứ tự chọn.
+Nếu nhập 0 0 4, hệ số được chọn ngẫu nhiên nên kết quả phụ thuộc a,b,c thực tế. Đối chiếu các hệ số Client in ra với kết quả. Chọn 2 để đọc input.txt; nhập quit để dừng ở chế độ bàn phím.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+0 0 0
+0 0 -4
+3 3 -3
+1 2 3 4
+quit
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 4 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+    String xuLy(String s) throws Exception {
+        String[] t=s.split(" ");
+        double a=Double.parseDouble(t[0]), b=Double.parseDouble(t[1]);
+        double c=Double.parseDouble(t[2]);
+        if(a==0) {
+            if(b==0) return c==0? "Vo so nghiem":"Vo nghiem";
+            return "x="+(-c/b);
+        }
+        double d=b*b-4*a*c;
+        if(d<0) return "Vo nghiem";
+        if(d==0) return "Nghiem kep: "+(-b/(2*a));
+        return "x1="+((-b+Math.sqrt(d))/(2*a))+
+               "; x2="+((-b-Math.sqrt(d))/(2*a));
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server obj=new Server();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 4 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    System.out.println("1. Ban phim  2. Doc file");
+    Scanner in=kb;
+    if(kb.nextLine().equals("2"))
+        in=new Scanner(new File("D:/input.txt"));
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (quit de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("quit")) break;
+        String[] t=s.trim().split("\\s+");
+        if(t.length<3) { System.out.println("Khong du so"); continue; }
+        Random rd=new Random();
+        for(int j=0;j<3;j++) {
+            int k=j+rd.nextInt(t.length-j);
+            String tmp=t[j]; t[j]=t[k]; t[k]=tmp;
+        }
+        s=t[0]+" "+t[1]+" "+t[2];
+        System.out.println("Da chon: "+s);
+        out.println(s);
+        String kq=br.readLine().replace("|NL|", "\n");
+        System.out.println(kq);
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 05 – TCP: KIỂM TRA VÀ PHÂN LOẠI TAM GIÁC
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập đúng 6 số nguyên x1 y1 x2 y2 x3 y3, là tọa độ A(x1,y1), B(x2,y2), C(x3,y3), sau đó gửi đến Server. Server kiểm tra 3 điểm có tạo thành tam giác hay không (không trùng điểm, không thẳng hàng). Nếu có thì phân loại tam giác: vuông, cân, vuông cân, đều hoặc thường.
+- Nhập bàn phím: mỗi dòng gồm 6 số, cách nhau bằng tab/khoảng trắng; dừng bằng stop.
+- Đọc input.txt: mỗi dòng gồm 6 tọa độ; xử lý đến stop hoặc hết file. Client hiển thị kết quả.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1 rồi 0 0 3 0 0 4 (A(0,0), B(3,0), C(0,4)): tam giác vuông.
+Nhập 0 0 1 0 0 1: tam giác vuông cân.
+Nhập 0 0 1 1 2 2: không là tam giác. Gõ stop để dừng; chọn 2 để đọc input.txt.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+0 0 3 0 0 4
+0 0 1 0 0 1
+0 0 1 1 2 2
+stop
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 5 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+    String xuLy(String s) throws Exception {
+        String[] t=s.trim().split("\\s+");
+        if(t.length!=6) return "Can 6 toa do";
+        double[] a=new double[6];
+        for(int i=0;i<6;i++) a[i]=Double.parseDouble(t[i]);
+        double x=a[2]-a[0], y=a[3]-a[1];
+        double u=a[4]-a[0], v=a[5]-a[1];
+        if(x*v-y*u==0) return "Khong la tam giac";
+        double ab=x*x+y*y, ac=u*u+v*v;
+        double bc=(x-u)*(x-u)+(y-v)*(y-v);
+        boolean can=ab==ac || ab==bc || ac==bc;
+        boolean vuong=ab+ac==bc || ab+bc==ac || ac+bc==ab;
+        if(ab==ac && ac==bc) return "Tam giac deu";
+        if(can && vuong) return "Tam giac vuong can";
+        if(vuong) return "Tam giac vuong";
+        if(can) return "Tam giac can";
+        return "Tam giac thuong";
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server obj=new Server();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 5 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    System.out.println("1. Ban phim  2. Doc file");
+    Scanner in=kb;
+    if(kb.nextLine().equals("2"))
+        in=new Scanner(new File("D:/input.txt"));
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (stop de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("stop")) break;
+        out.println(s);
+        String kq=br.readLine().replace("|NL|", "\n");
+        System.out.println(kq);
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 06 – TCP: TÌM KÝ TỰ TRONG FILE VĂN BẢN
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập một ký tự bất kỳ từ bàn phím, gửi đến Server. Server đọc file data.txt có sẵn ở ổ D: của máy Server và thực hiện:
+- Đếm tổng số lần ký tự xuất hiện trong toàn bộ file (nhiều lần trong cùng một dòng đều được tính).
+- Liệt kê tất cả dòng chứa ký tự đó, kèm số thứ tự dòng trong file. Mỗi dòng chỉ liệt kê một lần.
+- Trả kết quả cho Client để in ra màn hình; bản code này phân biệt chữ hoa và chữ thường, gõ stop để dừng.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+File dữ liệu: D:/data.txt.
+
+C. VÍ DỤ CHẠY THỬ
+Tạo D:/data.txt với nội dung mẫu phía dưới, rồi chạy Server và Client. Nhập a: kết quả số lần = 5, liệt kê dòng 1 (banana) và dòng 2 (java rmi). Nhập z: số lần = 0. Nhập stop để kết thúc.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/data.txt
+----------------------------------------------------------------------------
+banana
+java rmi
+hello
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 6 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+    String xuLy(String s) throws Exception {
+        if(s.length()!=1) return "Nhap mot ky tu";
+        char c=s.charAt(0); int dem=0, stt=0;
+        String kq="";
+        Scanner f=new Scanner(new File("D:/data.txt"), "UTF-8");
+        while(f.hasNextLine()) {
+            String line=f.nextLine(); stt++;
+            boolean co=false;
+            for(int i=0;i<line.length();i++) {
+                if(line.charAt(i)==c) { dem++; co=true; }
+            }
+            if(co) kq += "Dong "+stt+": "+line+"\n";
+        }
+        f.close();
+        return "So lan: "+dem+"\n"+kq;
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server obj=new Server();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 6 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    Scanner in=kb;
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (stop de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("stop")) break;
+        out.println(s);
+        String kq=br.readLine().replace("|NL|", "\n");
+        System.out.println(kq);
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 07 – TCP: TRÒ CHƠI ĐOÁN SỐ
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Server sinh một số nguyên ngẫu nhiên trong đoạn [1, 100] và giữ bí mật. Client nhập số dự đoán từ bàn phím rồi gửi đến Server. Server so sánh số dự đoán với số bí mật và trả lời:
+- Lớn hơn: số bí mật lớn hơn dự đoán, cần đoán số lớn hơn.
+- Nhỏ hơn: số bí mật nhỏ hơn dự đoán, cần đoán số nhỏ hơn.
+- Đúng: dự đoán bằng số bí mật, báo số lần đoán và kết thúc ván.
+Lặp đến khi Client đoán đúng, hiển thị kết quả trên màn hình Client.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+C. VÍ DỤ CHẠY THỬ
+Ví dụ nhập 50. Nếu nhận Lon hon thì tăng giá trị dự đoán; nếu nhận Nho hon thì giảm. Khi đúng, chương trình thông báo Dung! So lan doan: ... Số bí mật và số lượt thực tế thay đổi theo mỗi lần chạy Server. Bạn cũng có thể gõ stop để thoát sớm.
+
+D. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 7 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+    int so=new Random().nextInt(100)+1, dem=0;
+    String xuLy(String s) throws Exception {
+        int p=Integer.parseInt(s); dem++;
+        if(p<so) return "Lon hon";
+        if(p>so) return "Nho hon";
+        return "Dung! So lan doan: "+dem;
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server obj=new Server();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 7 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    Scanner in=kb;
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (stop de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("stop")) break;
+        out.println(s);
+        String kq=br.readLine().replace("|NL|", "\n");
+        System.out.println(kq);
+        if(kq.startsWith("Dung")) break;
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 08 – TCP: CHAT ĐƠN GIẢN GIỮA HAI MÁY TÍNH
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Viết chương trình chat bằng TCP Socket giữa hai máy tính. Client và Server có thể gửi và nhận các chuỗi văn bản. In tin nhắn của phía bên kia ra màn hình. Quá trình chat kết thúc khi một trong hai bên gửi đúng chuỗi quit.
+Bản code thực hiện chat theo lượt: Client gửi trước, Server nhận và nhập câu trả lời, rồi Client nhận. Sau đó lặp lại.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+C. VÍ DỤ CHẠY THỬ
+Chạy Server trước rồi Client. Tại Client nhập Xin chao; Server thấy Ban: Xin chao. Tại Server nhập Chao ban; Client thấy Ban: Chao ban. Một trong hai bên nhập quit trong lượt của mình để kết thúc.
+
+D. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 8 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    Socket sk=ss.accept();
+    Scanner kb=new Scanner(System.in);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    while(true) {
+        String r=br.readLine();
+        if(r==null || r.equals("quit")) break;
+        System.out.println("Ban: "+r);
+        String s=kb.nextLine(); out.println(s);
+        if(s.equals("quit")) break;
+    }
+    sk.close();
+    ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 8 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    Scanner kb=new Scanner(System.in);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    while(true) {
+        String s=kb.nextLine(); out.println(s);
+        if(s.equals("quit")) break;
+        String r=br.readLine();
+        if(r==null || r.equals("quit")) break;
+        System.out.println("Ban: "+r);
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 09 – TCP: THỰC HIỆN CÁC PHÉP TOÁN HỌC
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Xây dựng ứng dụng Client–Server bằng TCP Socket để tính +, -, *, / trên hai số nguyên.
+1. Client nhập hai số nguyên bất kỳ trên cùng dòng, gửi đến Server.
+2. Server nhận hai số rồi gửi câu hỏi yêu cầu Client chọn phép toán.
+3. Client nhập ký hiệu +, -, * hoặc / rồi gửi lại.
+4. Server tính và trả kết quả cho Client; xử lý trường hợp chia cho 0.
+Lặp lại quá trình đến khi Client nhập exit ở bước nhập hai số.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+C. VÍ DỤ CHẠY THỬ
+Client nhập 7 2, chờ lời nhắc rồi nhập /: kết quả 3.5. Nhập 4 0 rồi /: thông báo không chia được cho 0. Gõ exit ở bước nhập hai số để dừng.
+
+D. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 9 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+    String xuLy(String s) throws Exception {
+        String[] t=s.split(" ");
+        int a=Integer.parseInt(t[0]), b=Integer.parseInt(t[1]);
+        switch(t[2]) {
+            case "+": return ""+(a+b);
+            case "-": return ""+(a-b);
+            case "*": return ""+(a*b);
+            case "/": return b==0? "Khong chia duoc cho 0":""+((double)a/b);
+        }
+        return "Phep toan sai";
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server obj=new Server();
+    String s;
+    while((s=br.readLine())!=null) {
+        out.println("Nhap phep toan (+ - * /): ");
+        s+=" "+br.readLine();
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 9 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    Scanner in=kb;
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (exit de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("exit")) break;
+        out.println(s); System.out.println(br.readLine());
+        out.println(kb.nextLine());
+        System.out.println(br.readLine());
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 10 – TCP: XỬ LÝ TRÊN MẢNG SỐ NGUYÊN
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập mảng n số nguyên (n >= 5) từ bàn phím hoặc từ file input.txt rồi gửi mảng đến Server. Server thực hiện ba yêu cầu:
+- Tìm giá trị nhỏ nhất và lớn nhất.
+- Đếm số phần tử là số nguyên tố (số nguyên >= 2 và chỉ có 2 ước dương).
+- Sắp xếp mảng theo thứ tự tăng dần.
+Trả tất cả kết quả về Client. Mỗi dòng nhập từ bàn phím hoặc file chứa một mảng; chương trình dừng khi Client nhập exit, đọc gặp exit hoặc hết file.
+Yêu cầu kết nối: sử dụng TCP Socket.
+
+B. CÁC FILE CẦN TẠO
+Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1 rồi nhập 5 2 9 1 8. Kết quả: Min = 1, Max = 9, số phần tử nguyên tố = 2 (5, 2), mảng tăng dần = [1, 2, 5, 8, 9]. Gõ exit để dừng. Chọn 2 để đọc input.txt.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+5 2 9 1 8
+7 7 3 10 0
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+// De 10 - TCP - Server.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Server {
+    String xuLy(String s) throws Exception {
+        String[] t=s.trim().split("\\s+");
+        if(t.length<5) return "Can it nhat 5 so";
+        int[] a=new int[t.length]; int dem=0;
+        for(int i=0;i<a.length;i++) {
+            a[i]=Integer.parseInt(t[i]);
+            boolean nt=a[i]>=2;
+            for(int j=2;j<=a[i]/j;j++)
+                if(a[i]%j==0) { nt=false; break; }
+            if(nt) dem++;
+        }
+        Arrays.sort(a);
+        return "Min="+a[0]+" Max="+a[a.length-1]+
+               " So nguyen to="+dem+" Mang="+Arrays.toString(a);
+    }
+ public static void main(String[] args) throws Exception {
+    ServerSocket ss=new ServerSocket(5000);
+    System.out.println("Server dang cho ket noi");
+    Socket sk=ss.accept();
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Server obj=new Server();
+    String s;
+    while((s=br.readLine())!=null) {
+        try { out.println(obj.xuLy(s).replace("\n","|NL|")); }
+        catch(Exception e) { out.println("Du lieu loi: "+e.getMessage()); }
+    }
+    sk.close(); ss.close();
+ }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+// De 10 - TCP - Client.java
+import java.io.*;
+import java.util.*;
+import java.net.*;
+public class Client {
+ public static void main(String[] args) throws Exception {
+    Socket sk=new Socket("localhost",5000);
+    BufferedReader br=new BufferedReader(new InputStreamReader(sk.getInputStream()));
+    PrintWriter out=new PrintWriter(sk.getOutputStream(),true);
+    Scanner kb=new Scanner(System.in);
+    System.out.println("1. Ban phim  2. Doc file");
+    Scanner in=kb;
+    if(kb.nextLine().equals("2"))
+        in=new Scanner(new File("D:/input.txt"));
+    while(true) {
+        if(in==kb) System.out.print("Nhap du lieu (exit de dung): ");
+        if(!in.hasNextLine()) break;
+        String s=in.nextLine();
+        if(s.equals("exit")) break;
+        out.println(s);
+        String kq=br.readLine().replace("|NL|", "\n");
+        System.out.println(kq);
+    }
+    sk.close();
+ }
+}
+[HẾT FILE Client.java]
+
+
+
+
+============================================================================
+PHẦN II – 10 ĐỀ RMI
+============================================================================
+
+============================================================================
+ĐỀ 01 – RMI: XÁC ĐỊNH PHẦN TỬ CHẴN TRONG DÃY SỐ
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client tạo dãy k số nguyên; nếu nhập k thì sinh ngẫu nhiên k số trong đoạn [100, 500]. Client gửi dãy số đến Server. Server xác định tất cả vị trí chứa phần tử chẵn và tổng số phần tử chẵn. Trả kết quả cho Client để hiển thị.
+- Nhập bàn phím: mỗi dòng có các số nguyên cách nhau bằng tab hoặc khoảng trắng, nhập exit để dừng.
+- Đọc file input.txt: mỗi dòng chứa một dãy số, có thể chỉ có một phần tử. Xử lý đến hết file hoặc dòng exit.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+SoChan.java, SoChanImpl.java, Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+Tên dịch vụ: SoChanService (port 9999).
+
+Phương thức RMI: timChan(int[] a).
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1 (chọn bàn phím), rồi nhập 12 25 36 23 42. Kết quả: vị trí 1, 3, 5; tổng số phần tử chẵn = 3 (vị trí tính từ 1).
+Nếu nhập một số duy nhất, ví dụ 5, ở chế độ bàn phím thì chương trình hiểu đó là k và tự sinh 5 số ngẫu nhiên. Nhập exit để kết thúc.
+Đọc file: nhập 2; chương trình tự xử lý từng dòng của input.txt.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+12 25 36 23 42
+1 1 57 2 3 1 0 4 2
+72
+exit
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE SoChan.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface SoChan extends Remote {
+    public String timChan(int[] a) throws RemoteException;
+}
+[HẾT FILE SoChan.java]
+
+----------------------------------------------------------------------------
+FILE SoChanImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class SoChanImpl extends UnicastRemoteObject
+        implements SoChan {
+    public SoChanImpl() throws RemoteException {
+        super();
+    }
+
+    public String timChan(int[] a) throws RemoteException {
+        int dem = 0;
+        String kq = "Vi tri chan: ";
+        for (int i = 0; i < a.length; i++) {
+            if (a[i] % 2 == 0) {
+                kq += (i + 1) + " ";
+                dem++;
+            }
+        }
+        return kq + "\nSo phan tu chan: " + dem;
+    }
+}
+[HẾT FILE SoChanImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            SoChan dichVu = new SoChanImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("SoChanService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+import java.io.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            SoChan dichVu = (SoChan) reg.lookup("SoChanService");
+            Scanner kb = new Scanner(System.in);
+            System.out.println("1. Ban phim  2. Doc file");
+            Scanner in = kb;
+            if (kb.nextLine().trim().equals("2")) {
+                File f = new File("D:/input.txt");
+                if (!f.exists()) f = new File("input.txt");
+                in = new Scanner(f, "UTF-8");
+            }
+            while (true) {
+                if (in == kb) System.out.print("Nhap day hoac k (exit): ");
+                if (!in.hasNextLine()) break;
+                String s = in.nextLine().trim();
+                if (s.equalsIgnoreCase("exit")) break;
+                if (s.isEmpty()) continue;
+                try {
+                    String[] t = s.split("\\s+");
+                    int[] a;
+                    if (in == kb && t.length == 1) {
+                        int k = Integer.parseInt(t[0]);
+                        if (k <= 0) {
+                            System.out.println("k phai > 0");
+                            continue;
+                        }
+                        a = new int[k];
+                        Random rd = new Random();
+                        for (int i = 0; i < k; i++)
+                            a[i] = 100 + rd.nextInt(401);
+                    } else {
+                        a = new int[t.length];
+                        for (int i = 0; i < t.length; i++)
+                            a[i] = Integer.parseInt(t[i]);
+                    }
+                    System.out.println(Arrays.toString(a));
+                    System.out.println(dichVu.timChan(a));
+                } catch (NumberFormatException e) {
+                    System.out.println("Du lieu khong hop le");
+                }
+            }
+            if (in != kb) in.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 02 – RMI: KIỂM TRA SỐ TRONG DÃY FIBONACCI
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập ba số nguyên a, b, k (k > 2) và gửi đến Server. Server sinh dãy F gồm k số hạng, F(1) = a, F(2) = b, F(i) = F(i-1) + F(i-2) với i >= 3. Sau đó Client nhập tiếp số nguyên p; Server tìm p trong dãy và trả về vị trí xuất hiện (tất cả vị trí nếu p lặp), hoặc thông báo không tìm thấy.
+- Nhập bàn phím: a;b;k trên cùng dòng, mỗi lần nhập thêm p riêng. Dừng bằng stop.
+- Đọc input.txt: mỗi dòng gồm a b k cách nhau bằng khoảng trắng/tab; vẫn nhập p từ bàn phím cho mỗi dòng. Dừng ở dòng stop hoặc hết file.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+Fibonacci.java, FibonacciImpl.java, Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+Tên dịch vụ: FibonacciService (port 9999).
+
+Phương thức RMI: taoDay(int a, int b, int k), timSo(int p).
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1, rồi nhập 0;1;6. Khi được yêu cầu, nhập p = 3 (chỉ gõ 3). Dãy sinh là 0, 1, 1, 2, 3, 5; kết quả: vị trí 5.
+Với p = 1 trong dãy trên, kết quả là vị trí 2 và 3. Gõ stop ở lần nhập a;b;k tiếp theo để kết thúc.
+Đọc file: nhập 2, và lần lượt nhập p khi có lời nhắc.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+0 1 6
+1 1 12
+2 2 25
+stop
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Fibonacci.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface Fibonacci extends Remote {
+    public String taoDay(int a, int b, int k) throws RemoteException;
+    public String timSo(int p) throws RemoteException;
+}
+[HẾT FILE Fibonacci.java]
+
+----------------------------------------------------------------------------
+FILE FibonacciImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+import java.math.BigInteger;
+
+public class FibonacciImpl extends UnicastRemoteObject
+        implements Fibonacci {
+    public FibonacciImpl() throws RemoteException {
+        super();
+    }
+
+    private BigInteger[] day;
+
+    public String taoDay(int a, int b, int k) throws RemoteException {
+        if (k <= 2) return "k phai > 2";
+        day = new BigInteger[k];
+        day[0] = BigInteger.valueOf(a);
+        day[1] = BigInteger.valueOf(b);
+        for (int i = 2; i < k; i++)
+            day[i] = day[i - 1].add(day[i - 2]);
+        return "Server da sinh day Fibonacci";
+    }
+
+    public String timSo(int p) throws RemoteException {
+        if (day == null) return "Chua tao day";
+        String kq = "";
+        for (int i = 0; i < day.length; i++)
+            if (day[i].equals(BigInteger.valueOf(p)))
+                kq += (i + 1) + " ";
+        if (kq.isEmpty()) return "Khong tim thay";
+        return "Vi tri: " + kq;
+    }
+}
+[HẾT FILE FibonacciImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            Fibonacci dichVu = new FibonacciImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("FibonacciService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+import java.io.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            Fibonacci dichVu = (Fibonacci) reg.lookup("FibonacciService");
+            Scanner kb = new Scanner(System.in);
+            System.out.println("1. Ban phim  2. Doc file");
+            Scanner in = kb;
+            if (kb.nextLine().trim().equals("2")) {
+                File f = new File("D:/input.txt");
+                if (!f.exists()) f = new File("input.txt");
+                in = new Scanner(f, "UTF-8");
+            }
+            while (true) {
+                if (in == kb) System.out.print("Nhap a;b;k (stop de dung): ");
+                if (!in.hasNextLine()) break;
+                String s = in.nextLine().trim();
+                if (s.equalsIgnoreCase("stop")) break;
+                if (s.isEmpty()) continue;
+                try {
+                    String[] t = s.split("[;\\s]+");
+                    if (t.length != 3) {
+                        System.out.println("Can 3 so a, b, k");
+                        continue;
+                    }
+                    int a = Integer.parseInt(t[0]);
+                    int b = Integer.parseInt(t[1]);
+                    int k = Integer.parseInt(t[2]);
+                    if (k <= 2) {
+                        System.out.println("k phai > 2");
+                        continue;
+                    }
+                    System.out.println(dichVu.taoDay(a, b, k));
+                    System.out.print("Nhap p: ");
+                    String p = kb.nextLine().trim();
+                    if (p.equalsIgnoreCase("stop")) break;
+                    System.out.println(dichVu.timSo(Integer.parseInt(p)));
+                } catch (NumberFormatException e) {
+                    System.out.println("Du lieu khong hop le");
+                }
+            }
+            if (in != kb) in.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 03 – RMI: THỰC HIỆN XỬ LÝ ĐA SERVER
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập một dãy n số nguyên tùy ý (n >= 4). Chọn ngẫu nhiên 4 phần tử a, b, c, d tại 4 vị trí khác nhau trong dãy (giá trị có thể trùng nếu dãy có số trùng).
+- Gửi a, b cho Server1 để tính X = 4a + 3b.
+- Gửi c, d cho Server2 để tính Y = 5c - 2d.
+- Client tổng hợp kết quả: S = 15X - 4Y = 15*(4a + 3b) - 4*(5c - 2d), hiển thị S trên màn hình.
+- Nhập bàn phím: mỗi dòng gồm n số cách nhau bằng tab/khoảng trắng; dừng bằng stop.
+- Đọc input.txt: mỗi dòng là một dãy. Dòng ít hơn 4 số được báo không đủ và bỏ qua. Kết thúc khi gặp stop hoặc hết file.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+TinhToan.java, TinhTongImpl.java, Server1.java, TinhHieuImpl.java, Server2.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+Tên dịch vụ: TinhTong (port 9999), TinhHieu (port 10000).
+
+Phương thức RMI: tinh(int a, int b) trên hai đối tượng dịch vụ riêng.
+
+C. VÍ DỤ CHẠY THỬ
+Chạy cả Server1 và Server2 trước khi chạy Client. Chọn 1 rồi nhập 1 1 1 1. Khi đó X = 7, Y = 3, S = 93 (không phụ thuộc thứ tự ngẫu nhiên).
+Với dãy có giá trị khác nhau, xem 4 số được chọn được in trước kết quả. Chọn 2 để đọc input.txt.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+1 2 0 4
+2 10 1 2 3
+2 4 -2
+10
+stop
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE TinhToan.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface TinhToan extends Remote {
+    public long tinh(int a, int b) throws RemoteException;
+}
+[HẾT FILE TinhToan.java]
+
+----------------------------------------------------------------------------
+FILE TinhTongImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class TinhTongImpl extends UnicastRemoteObject
+        implements TinhToan {
+    public TinhTongImpl() throws RemoteException {
+        super();
+    }
+
+    public long tinh(int a, int b) throws RemoteException {
+        return 4L * a + 3L * b;
+    }
+}
+[HẾT FILE TinhTongImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server1.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server1 {
+    public static void main(String[] args) {
+        try {
+            TinhToan dichVu = new TinhTongImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("TinhTong", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server1.java]
+
+----------------------------------------------------------------------------
+FILE TinhHieuImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class TinhHieuImpl extends UnicastRemoteObject
+        implements TinhToan {
+    public TinhHieuImpl() throws RemoteException {
+        super();
+    }
+
+    public long tinh(int c, int d) throws RemoteException {
+        return 5L * c - 2L * d;
+    }
+}
+[HẾT FILE TinhHieuImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server2.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server2 {
+    public static void main(String[] args) {
+        try {
+            TinhToan dichVu = new TinhHieuImpl();
+            Registry reg = LocateRegistry.createRegistry(10000);
+            reg.rebind("TinhHieu", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server2.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+import java.io.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            TinhToan dichVu = (TinhToan) reg.lookup("TinhTong");
+            Registry reg2 = LocateRegistry.getRegistry("localhost", 10000);
+            TinhToan dichVu2 = (TinhToan) reg2.lookup("TinhHieu");
+            Scanner kb = new Scanner(System.in);
+            System.out.println("1. Ban phim  2. Doc file");
+            Scanner in = kb;
+            if (kb.nextLine().trim().equals("2")) {
+                File f = new File("D:/input.txt");
+                if (!f.exists()) f = new File("input.txt");
+                in = new Scanner(f, "UTF-8");
+            }
+            while (true) {
+                if (in == kb) System.out.print("Nhap day n >= 4 (stop de dung): ");
+                if (!in.hasNextLine()) break;
+                String s = in.nextLine().trim();
+                if (s.equalsIgnoreCase("stop")) break;
+                if (s.isEmpty()) continue;
+                try {
+                    String[] t = s.split("\\s+");
+                    if (t.length < 4) {
+                        System.out.println("Khong du 4 so");
+                        continue;
+                    }
+                    int[] a = new int[t.length];
+                    for (int i = 0; i < a.length; i++)
+                        a[i] = Integer.parseInt(t[i]);
+                    Random rd = new Random();
+                    for (int i = 0; i < 4; i++) {
+                        int j = i + rd.nextInt(a.length - i);
+                        int tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+                    }
+                    System.out.println("a,b,c,d: " + a[0] + " " + a[1]
+                            + " " + a[2] + " " + a[3]);
+                    long x = dichVu.tinh(a[0], a[1]);
+                    long y = dichVu2.tinh(a[2], a[3]);
+                    System.out.println("S = " + (15 * x - 4 * y));
+                } catch (NumberFormatException e) {
+                    System.out.println("Du lieu khong hop le");
+                }
+            }
+            if (in != kb) in.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 04 – RMI: GIẢI PHƯƠNG TRÌNH BẬC HAI
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập một dãy n số nguyên tùy ý (n >= 3), chọn ngẫu nhiên 3 phần tử tại 3 vị trí khác nhau làm a, b, c rồi gửi đến Server. Server giải phương trình ax^2 + bx + c = 0 và trả kết quả cho Client.
+- Xử lý cả trường hợp a = 0 (phương trình bậc nhất hoặc trường hợp đặc biệt), vô nghiệm, vô số nghiệm, nghiệm kép, hai nghiệm phân biệt.
+- Nhập bàn phím: mỗi dòng gồm n số cách nhau bằng tab/khoảng trắng; dừng bằng quit.
+- Đọc input.txt: mỗi dòng một dãy, chọn ngẫu nhiên 3 phần tử như trên; dừng khi gặp quit hoặc hết file.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+PhuongTrinh.java, PhuongTrinhImpl.java, Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+Tên dịch vụ: PhuongTrinhService (port 9999).
+
+Phương thức RMI: giaiPT(double a, double b, double c).
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1 rồi nhập 0 0 0: kết quả vô số nghiệm, bất kể thứ tự chọn.
+Nếu nhập 0 0 4, hệ số được chọn ngẫu nhiên nên kết quả phụ thuộc a,b,c thực tế. Đối chiếu các hệ số Client in ra với kết quả. Chọn 2 để đọc input.txt; nhập quit để dừng ở chế độ bàn phím.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+0 0 0
+0 0 -4
+3 3 -3
+1 2 3 4
+quit
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE PhuongTrinh.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface PhuongTrinh extends Remote {
+    public String giaiPT(double a, double b, double c) throws RemoteException;
+}
+[HẾT FILE PhuongTrinh.java]
+
+----------------------------------------------------------------------------
+FILE PhuongTrinhImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class PhuongTrinhImpl extends UnicastRemoteObject
+        implements PhuongTrinh {
+    public PhuongTrinhImpl() throws RemoteException {
+        super();
+    }
+
+    public String giaiPT(double a, double b, double c)
+            throws RemoteException {
+        if (a == 0) {
+            if (b == 0) {
+                if (c == 0) return "Vo so nghiem";
+                return "Vo nghiem";
+            }
+            return "x = " + (-c / b);
+        }
+        double delta = b*b - 4*a*c;
+        if (delta < 0) return "Vo nghiem";
+        if (delta == 0) return "Nghiem kep: x = " + (-b/(2*a));
+        double x1 = (-b + Math.sqrt(delta)) / (2*a);
+        double x2 = (-b - Math.sqrt(delta)) / (2*a);
+        return "x1 = " + x1 + "; x2 = " + x2;
+    }
+}
+[HẾT FILE PhuongTrinhImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            PhuongTrinh dichVu = new PhuongTrinhImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("PhuongTrinhService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+import java.io.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            PhuongTrinh dichVu = (PhuongTrinh) reg.lookup("PhuongTrinhService");
+            Scanner kb = new Scanner(System.in);
+            System.out.println("1. Ban phim  2. Doc file");
+            Scanner in = kb;
+            if (kb.nextLine().trim().equals("2")) {
+                File f = new File("D:/input.txt");
+                if (!f.exists()) f = new File("input.txt");
+                in = new Scanner(f, "UTF-8");
+            }
+            while (true) {
+                if (in == kb) System.out.print("Nhap day n >= 3 (quit de dung): ");
+                if (!in.hasNextLine()) break;
+                String s = in.nextLine().trim();
+                if (s.equalsIgnoreCase("quit")) break;
+                if (s.isEmpty()) continue;
+                try {
+                    String[] t = s.split("\\s+");
+                    if (t.length < 3) {
+                        System.out.println("Khong du 3 so");
+                        continue;
+                    }
+                    int[] a = new int[t.length];
+                    for (int i = 0; i < a.length; i++)
+                        a[i] = Integer.parseInt(t[i]);
+                    Random rd = new Random();
+                    for (int i = 0; i < 3; i++) {
+                        int j = i + rd.nextInt(a.length - i);
+                        int tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+                    }
+                    System.out.println("a,b,c: " + a[0] + " " + a[1] + " " + a[2]);
+                    System.out.println(dichVu.giaiPT(a[0], a[1], a[2]));
+                } catch (NumberFormatException e) {
+                    System.out.println("Du lieu khong hop le");
+                }
+            }
+            if (in != kb) in.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 05 – RMI: KIỂM TRA VÀ PHÂN LOẠI TAM GIÁC
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập đúng 6 số nguyên x1 y1 x2 y2 x3 y3, là tọa độ A(x1,y1), B(x2,y2), C(x3,y3), sau đó gửi đến Server. Server kiểm tra 3 điểm có tạo thành tam giác hay không (không trùng điểm, không thẳng hàng). Nếu có thì phân loại tam giác: vuông, cân, vuông cân, đều hoặc thường.
+- Nhập bàn phím: mỗi dòng gồm 6 số, cách nhau bằng tab/khoảng trắng; dừng bằng stop.
+- Đọc input.txt: mỗi dòng gồm 6 tọa độ; xử lý đến stop hoặc hết file. Client hiển thị kết quả.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+TamGiac.java, TamGiacImpl.java, Server.java, Client.java.
+
+File dữ liệu: D:/input.txt.
+
+Tên dịch vụ: TamGiacService (port 9999).
+
+Phương thức RMI: kiemTraTamGiac(int[] a).
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 1 rồi 0 0 3 0 0 4 (A(0,0), B(3,0), C(0,4)): tam giác vuông.
+Nhập 0 0 1 0 0 1: tam giác vuông cân.
+Nhập 0 0 1 1 2 2: không là tam giác. Gõ stop để dừng; chọn 2 để đọc input.txt.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/input.txt
+----------------------------------------------------------------------------
+0 0 3 0 0 4
+0 0 1 0 0 1
+0 0 1 1 2 2
+stop
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE TamGiac.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface TamGiac extends Remote {
+    public String kiemTraTamGiac(int[] a) throws RemoteException;
+}
+[HẾT FILE TamGiac.java]
+
+----------------------------------------------------------------------------
+FILE TamGiacImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class TamGiacImpl extends UnicastRemoteObject
+        implements TamGiac {
+    public TamGiacImpl() throws RemoteException {
+        super();
+    }
+
+    public String kiemTraTamGiac(int[] a) throws RemoteException {
+        if (a.length != 6) return "Can 6 toa do";
+        double x = (double)a[2] - a[0];
+        double y = (double)a[3] - a[1];
+        double u = (double)a[4] - a[0];
+        double v = (double)a[5] - a[1];
+        if (x*v - y*u == 0) return "Khong la tam giac";
+        double ab = x*x + y*y;
+        double ac = u*u + v*v;
+        double bc = (x-u)*(x-u) + (y-v)*(y-v);
+        boolean can = ab == ac || ab == bc || ac == bc;
+        boolean vuong = ab+ac == bc || ab+bc == ac || ac+bc == ab;
+        if (ab == ac && ac == bc) return "Tam giac deu";
+        if (can && vuong) return "Tam giac vuong can";
+        if (vuong) return "Tam giac vuong";
+        if (can) return "Tam giac can";
+        return "Tam giac thuong";
+    }
+}
+[HẾT FILE TamGiacImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            TamGiac dichVu = new TamGiacImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("TamGiacService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+import java.io.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            TamGiac dichVu = (TamGiac) reg.lookup("TamGiacService");
+            Scanner kb = new Scanner(System.in);
+            System.out.println("1. Ban phim  2. Doc file");
+            Scanner in = kb;
+            if (kb.nextLine().trim().equals("2")) {
+                File f = new File("D:/input.txt");
+                if (!f.exists()) f = new File("input.txt");
+                in = new Scanner(f, "UTF-8");
+            }
+            while (true) {
+                if (in == kb) System.out.print("Nhap 6 toa do (stop de dung): ");
+                if (!in.hasNextLine()) break;
+                String s = in.nextLine().trim();
+                if (s.equalsIgnoreCase("stop")) break;
+                if (s.isEmpty()) continue;
+                try {
+                    String[] t = s.split("\\s+");
+                    if (t.length != 6) {
+                        System.out.println("Can 6 toa do");
+                        continue;
+                    }
+                    int[] a = new int[6];
+                    for (int i = 0; i < 6; i++)
+                        a[i] = Integer.parseInt(t[i]);
+                    System.out.println(dichVu.kiemTraTamGiac(a));
+                } catch (NumberFormatException e) {
+                    System.out.println("Du lieu khong hop le");
+                }
+            }
+            if (in != kb) in.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 06 – RMI: TÌM KÝ TỰ TRONG FILE VĂN BẢN
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client nhập một ký tự bất kỳ từ bàn phím, gửi đến Server. Server đọc file data.txt có sẵn ở ổ D: của máy Server và thực hiện:
+- Đếm tổng số lần ký tự xuất hiện trong toàn bộ file (nhiều lần trong cùng một dòng đều được tính).
+- Liệt kê tất cả dòng chứa ký tự đó, kèm số thứ tự dòng trong file. Mỗi dòng chỉ liệt kê một lần.
+- Trả kết quả cho Client để in ra màn hình; bản code này phân biệt chữ hoa và chữ thường, gõ stop để dừng.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+TimKyTu.java, TimKyTuImpl.java, Server.java, Client.java.
+
+File dữ liệu: D:/data.txt.
+
+Tên dịch vụ: TimKyTuService (port 9999).
+
+Phương thức RMI: timKyTu(char c).
+
+C. VÍ DỤ CHẠY THỬ
+Tạo D:/data.txt với nội dung mẫu phía dưới, rồi chạy Server và Client. Nhập a: kết quả số lần = 5, liệt kê dòng 1 (banana) và dòng 2 (java rmi). Nhập z: số lần = 0. Nhập stop để kết thúc.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/data.txt
+----------------------------------------------------------------------------
+banana
+java rmi
+hello
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE TimKyTu.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface TimKyTu extends Remote {
+    public String timKyTu(char c) throws RemoteException;
+}
+[HẾT FILE TimKyTu.java]
+
+----------------------------------------------------------------------------
+FILE TimKyTuImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+import java.io.*;
+import java.util.*;
+
+public class TimKyTuImpl extends UnicastRemoteObject
+        implements TimKyTu {
+    public TimKyTuImpl() throws RemoteException {
+        super();
+    }
+
+    public String timKyTu(char c) throws RemoteException {
+        int dem = 0, stt = 0;
+        String kq = "";
+        File f = new File("D:/data.txt");
+        if (!f.exists()) f = new File("data.txt");
+        try (Scanner sc = new Scanner(f, "UTF-8")) {
+            while (sc.hasNextLine()) {
+                String line = sc.nextLine();
+                stt++;
+                boolean co = false;
+                for (int i = 0; i < line.length(); i++) {
+                    if (line.charAt(i) == c) {
+                        dem++;
+                        co = true;
+                    }
+                }
+                if (co) kq += "Dong " + stt + ": " + line + "\n";
+            }
+            return "So lan: " + dem + "\n" + kq;
+        } catch (FileNotFoundException e) {
+            return "Khong tim thay data.txt";
+        }
+    }
+}
+[HẾT FILE TimKyTuImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            TimKyTu dichVu = new TimKyTuImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("TimKyTuService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            TimKyTu dichVu = (TimKyTu) reg.lookup("TimKyTuService");
+            Scanner kb = new Scanner(System.in);
+            while (true) {
+                System.out.print("Nhap ky tu (stop de dung): ");
+                String s = kb.nextLine();
+                if (s.equalsIgnoreCase("stop")) break;
+                if (s.length() != 1) {
+                    System.out.println("Chi nhap 1 ky tu");
+                    continue;
+                }
+                System.out.println(dichVu.timKyTu(s.charAt(0)));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 07 – RMI: TRÒ CHƠI ĐOÁN SỐ
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Server sinh một số nguyên ngẫu nhiên trong đoạn [1, 100] và giữ bí mật. Client nhập số dự đoán từ bàn phím rồi gửi đến Server. Server so sánh số dự đoán với số bí mật và trả lời:
+- Lớn hơn: số bí mật lớn hơn dự đoán, cần đoán số lớn hơn.
+- Nhỏ hơn: số bí mật nhỏ hơn dự đoán, cần đoán số nhỏ hơn.
+- Đúng: dự đoán bằng số bí mật, báo số lần đoán và kết thúc ván.
+Lặp đến khi Client đoán đúng, hiển thị kết quả trên màn hình Client.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+DoanSo.java, DoanSoImpl.java, Server.java, Client.java.
+
+Tên dịch vụ: DoanSoService (port 9999).
+
+Phương thức RMI: doanSo(int p).
+
+C. VÍ DỤ CHẠY THỬ
+Ví dụ nhập 50. Nếu nhận Lon hon thì tăng giá trị dự đoán; nếu nhận Nho hon thì giảm. Khi đúng, chương trình thông báo Dung! So lan doan: ... Số bí mật và số lượt thực tế thay đổi theo mỗi lần chạy Server. Chương trình chỉ đếm dự đoán trong khoảng từ 1 đến 100.
+
+D. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE DoanSo.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface DoanSo extends Remote {
+    public String doanSo(int p) throws RemoteException;
+}
+[HẾT FILE DoanSo.java]
+
+----------------------------------------------------------------------------
+FILE DoanSoImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+import java.util.Random;
+
+public class DoanSoImpl extends UnicastRemoteObject
+        implements DoanSo {
+    public DoanSoImpl() throws RemoteException {
+        super();
+    }
+
+    private int so = new Random().nextInt(100) + 1;
+    private int dem = 0;
+
+    public String doanSo(int p) throws RemoteException {
+        if (p < 1 || p > 100) return "Nhap so tu 1 den 100";
+        dem++;
+        if (p < so) return "Lon hon";
+        if (p > so) return "Nho hon";
+        return "Dung! So lan doan: " + dem;
+    }
+}
+[HẾT FILE DoanSoImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            DoanSo dichVu = new DoanSoImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("DoanSoService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            DoanSo dichVu = (DoanSo) reg.lookup("DoanSoService");
+            Scanner kb = new Scanner(System.in);
+            while (true) {
+                System.out.print("Doan so 1-100: ");
+                try {
+                    int p = Integer.parseInt(kb.nextLine().trim());
+                    String kq = dichVu.doanSo(p);
+                    System.out.println(kq);
+                    if (kq.startsWith("Dung!")) break;
+                } catch (NumberFormatException e) {
+                    System.out.println("Nhap so nguyen");
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 08 – RMI: MÔ PHỎNG QUÁ TRÌNH ĐĂNG NHẬP TỪ XA
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Client chạy chương trình, hiển thị Welcome và yêu cầu nhập User Name, Password. Gửi tài khoản đến Server bằng lời gọi RMI. Server đọc file users.txt chứa mỗi dòng một cặp User/Password để kiểm tra.
+- Nếu tài khoản và mật khẩu khớp, Server trả về thông báo chào mừng đăng nhập thành công, Client hiển thị menu chương trình.
+- Nếu User hoặc Password không đúng, Server báo sai, Client cho nhập lại.
+- Tối đa 3 lần sai; sau lần thứ 3, Client ngắt kết thúc, Server từ chối các lượt đăng nhập tiếp theo trong phiên mô phỏng.
+Menu minh họa vì đề không quy định các chức năng cụ thể của menu.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+Login.java, LoginImpl.java, Server.java, Client.java.
+
+File dữ liệu: D:/users.txt.
+
+Tên dịch vụ: LoginService (port 9999).
+
+Phương thức RMI: kiemTraDangNhap(String user, String pass).
+
+C. VÍ DỤ CHẠY THỬ
+Tạo D:/users.txt với nội dung mẫu dưới đây (không chèn dòng tiêu đề User Password). Nhập User Name CS420D, Password Abc123456: đăng nhập thành công, hiện menu. Nhập 0 để thoát menu.
+Thử nhập sai tài khoản hoặc mật khẩu 3 lần: chương trình thông báo sai 3 lần, ngắt Client. Muốn thử lại sau khi bị khóa, hãy dừng Server rồi chạy lại. Chương trình mô phỏng một Client và dùng dữ liệu thực hành, không phải hệ thống xác thực sản xuất.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/users.txt
+----------------------------------------------------------------------------
+CS420D Abc123456
+CS420B 123456abc
+CS420E Abc123456
+CS420F abc123456
+CS420Q Abc123456
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Login.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface Login extends Remote {
+    public String kiemTraDangNhap(String user, String pass) throws RemoteException;
+}
+[HẾT FILE Login.java]
+
+----------------------------------------------------------------------------
+FILE LoginImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+import java.io.*;
+import java.util.*;
+
+public class LoginImpl extends UnicastRemoteObject
+        implements Login {
+    public LoginImpl() throws RemoteException {
+        super();
+    }
+
+    private int dem = 0;
+
+    public String kiemTraDangNhap(String user, String pass) throws RemoteException {
+        if (dem >= 3) return "Qua 3 lan. Ngat ket noi";
+        File f = new File("D:/users.txt");
+        if (!f.exists()) f = new File("users.txt");
+        try (Scanner sc = new Scanner(f, "UTF-8")) {
+            while (sc.hasNextLine()) {
+                String[] t = sc.nextLine().trim().split("\\s+");
+                if (t.length == 2 && t[0].equals(user)
+                        && t[1].equals(pass)) {
+                    dem = 0;
+                    return "Chao mung ban da dang nhap thanh cong vao he thong";
+                }
+            }
+            dem++;
+            return "User hoac Password khong dung";
+        } catch (FileNotFoundException e) {
+            return "Khong tim thay users.txt";
+        }
+    }
+}
+[HẾT FILE LoginImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            Login dichVu = new LoginImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("LoginService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            Login dichVu = (Login) reg.lookup("LoginService");
+            Scanner kb = new Scanner(System.in);
+            System.out.println("Welcome");
+            for (int i = 1; i <= 3; i++) {
+                System.out.print("User Name: ");
+                String user = kb.nextLine();
+                System.out.print("Password: ");
+                String pass = kb.nextLine();
+                String kq = dichVu.kiemTraDangNhap(user, pass);
+                System.out.println(kq);
+                if (kq.startsWith("Chao mung")) {
+                    while (true) {
+                        System.out.println("1. Ung dung  0. Thoat");
+                        String chon = kb.nextLine().trim();
+                        if (chon.equals("0")) return;
+                        if (chon.equals("1"))
+                            System.out.println("Da vao ung dung");
+                    }
+                }
+                if (!kq.equals("User hoac Password khong dung")) return;
+            }
+            System.out.println("Sai 3 lan. Ngat ket noi!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 09 – RMI: MÔ PHỎNG MÁY TÍNH BỎ TÚI
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Xây dựng ứng dụng Client–Server bằng RMI để thực hiện +, -, *, / trên hai số nguyên.
+1. Client nhập hai số và gọi phương thức từ xa nhapSo(a, b). Server nhận dữ liệu, trả về yêu cầu chọn phép toán.
+2. Client nhập toán tử từ bàn phím, gọi phương thức tinh(toanTu) trên Server.
+3. Server thực hiện phép toán với hai số đã nhận, trả kết quả về Client, xử lý chia cho 0.
+Lặp lại đến khi Client nhập exit ở bước nhập số hoặc phép toán.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+Calculator.java, CalculatorImpl.java, Server.java, Client.java.
+
+Tên dịch vụ: CalculatorService (port 9999).
+
+Phương thức RMI: nhapSo(int a, int b), tinh(String op).
+
+C. VÍ DỤ CHẠY THỬ
+Nhập 7 2 rồi /: Ket qua: 3.5. Nhập 4 0 rồi /: Khong the chia cho 0. Nhập exit để dừng. Bài sử dụng hai lời gọi RMI và mô phỏng một Client.
+
+D. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE Calculator.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface Calculator extends Remote {
+    public String nhapSo(int a, int b) throws RemoteException;
+    public String tinh(String op) throws RemoteException;
+}
+[HẾT FILE Calculator.java]
+
+----------------------------------------------------------------------------
+FILE CalculatorImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class CalculatorImpl extends UnicastRemoteObject
+        implements Calculator {
+    public CalculatorImpl() throws RemoteException {
+        super();
+    }
+
+    private int a, b;
+
+    public String nhapSo(int a, int b) throws RemoteException {
+        this.a = a;
+        this.b = b;
+        return "Nhap phep toan (+, -, *, /): ";
+    }
+
+    public String tinh(String op) throws RemoteException {
+        switch (op) {
+            case "+": return "Ket qua: " + ((long)a + b);
+            case "-": return "Ket qua: " + ((long)a - b);
+            case "*": return "Ket qua: " + ((long)a * b);
+            case "/":
+                if (b == 0) return "Khong the chia cho 0";
+                return "Ket qua: " + ((double)a / b);
+            default: return "Phep toan khong hop le";
+        }
+    }
+}
+[HẾT FILE CalculatorImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            Calculator dichVu = new CalculatorImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("CalculatorService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            Calculator dichVu = (Calculator) reg.lookup("CalculatorService");
+            Scanner kb = new Scanner(System.in);
+            while (true) {
+                System.out.print("Nhap 2 so nguyen (exit de dung): ");
+                String s = kb.nextLine().trim();
+                if (s.equalsIgnoreCase("exit")) break;
+                String[] t = s.split("\\s+");
+                if (t.length != 2) {
+                    System.out.println("Can 2 so");
+                    continue;
+                }
+                try {
+                    int a = Integer.parseInt(t[0]);
+                    int b = Integer.parseInt(t[1]);
+                    System.out.print(dichVu.nhapSo(a, b));
+                    String op = kb.nextLine().trim();
+                    if (op.equalsIgnoreCase("exit")) break;
+                    System.out.println(dichVu.tinh(op));
+                } catch (NumberFormatException e) {
+                    System.out.println("Nhap so nguyen");
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
+
+
+
+============================================================================
+ĐỀ 10 – RMI: ỨNG DỤNG TRA CỨU TỪ ĐIỂN ĐƠN GIẢN
+============================================================================
+
+A. ĐỀ BÀI VÀ YÊU CẦU
+Server có sẵn file tudien.txt chứa mỗi dòng theo mẫu từ tiếng Anh: nghĩa tiếng Việt. Client chỉ gửi một từ tiếng Anh đến Server qua RMI. Server đọc file từ điển và tìm nghĩa tương ứng.
+- Nếu tìm thấy từ thì trả nghĩa tiếng Việt cho Client.
+- Nếu không có từ trong file thì trả đúng thông báo: Word not found in the dictionary.
+Client hiển thị kết quả, cho phép tra cứu liên tục đến khi nhập exit. Bản code này so sánh từ tiếng Anh không phân biệt hoa/thường.
+Yêu cầu kết nối: sử dụng Java RMI.
+
+B. CÁC FILE CẦN TẠO
+TuDien.java, TuDienImpl.java, Server.java, Client.java.
+
+File dữ liệu: D:/tudien.txt.
+
+Tên dịch vụ: TuDienService (port 9999).
+
+Phương thức RMI: traTu(String tu).
+
+C. VÍ DỤ CHẠY THỬ
+Tạo D:/tudien.txt theo mẫu dưới đây, lưu UTF-8. Nhập hello: xin chào. Nhập book: quyển sách. Nhập car: Word not found in the dictionary. Nhập exit để thoát.
+
+D. DỮ LIỆU MẪU (chỉ chép nội dung giữa hai đường kẻ)
+
+FILE D:/tudien.txt
+----------------------------------------------------------------------------
+hello: xin chào
+book: quyển sách
+computer: máy tính
+teacher: giáo viên
+student: sinh viên
+----------------------------------------------------------------------------
+
+E. CODE HOÀN CHỈNH
+
+----------------------------------------------------------------------------
+FILE TuDien.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+
+public interface TuDien extends Remote {
+    public String traTu(String tu) throws RemoteException;
+}
+[HẾT FILE TuDien.java]
+
+----------------------------------------------------------------------------
+FILE TuDienImpl.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.server.*;
+import java.io.*;
+import java.util.*;
+
+public class TuDienImpl extends UnicastRemoteObject
+        implements TuDien {
+    public TuDienImpl() throws RemoteException {
+        super();
+    }
+
+    public String traTu(String tu) throws RemoteException {
+        File f = new File("D:/tudien.txt");
+        if (!f.exists()) f = new File("tudien.txt");
+        try (Scanner sc = new Scanner(f, "UTF-8")) {
+            while (sc.hasNextLine()) {
+                String[] t = sc.nextLine().split(":", 2);
+                if (t.length == 2 && t[0].trim().equalsIgnoreCase(tu))
+                    return t[1].trim();
+            }
+            return "Word not found in the dictionary.";
+        } catch (FileNotFoundException e) {
+            return "Khong tim thay tudien.txt";
+        }
+    }
+}
+[HẾT FILE TuDienImpl.java]
+
+----------------------------------------------------------------------------
+FILE Server.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+
+public class Server {
+    public static void main(String[] args) {
+        try {
+            TuDien dichVu = new TuDienImpl();
+            Registry reg = LocateRegistry.createRegistry(9999);
+            reg.rebind("TuDienService", dichVu);
+            System.out.println("Server dang doi yeu cau...");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Server.java]
+
+----------------------------------------------------------------------------
+FILE Client.java
+----------------------------------------------------------------------------
+import java.rmi.*;
+import java.rmi.registry.*;
+import java.util.*;
+
+public class Client {
+    public static void main(String[] args) {
+        try {
+            Registry reg = LocateRegistry.getRegistry("localhost", 9999);
+            TuDien dichVu = (TuDien) reg.lookup("TuDienService");
+            Scanner kb = new Scanner(System.in);
+            while (true) {
+                System.out.print("Nhap tu tieng Anh (exit de dung): ");
+                String tu = kb.nextLine().trim();
+                if (tu.equalsIgnoreCase("exit")) break;
+                System.out.println(dichVu.traTu(tu));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+[HẾT FILE Client.java]
